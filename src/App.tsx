@@ -25,10 +25,104 @@
 // ผู้ยืมของแอปนี้ ลบ // ข้างหน้าเมื่อเริ่ม CP2
 // const USER_ID = "ก้อง";
 
+import { useState } from "react";
+import type { Equipment } from "./types";
+import { loadItems, saveItems } from "./data/store";
+import {
+  listAvailable,
+  borrowItem,
+  returnItem,
+  removeItem,
+  addItem,
+} from "./domain/borrowRules";
+import { EquipmentList } from "./components/EquipmentList";
+import { AddForm } from "./components/AddForm";
+import { useDocumentTitle } from "./hooks/useDocumentTitle";
+
+// ผู้ยืมของแอปนี้
+const USER_ID = "ก้อง";
+
 export default function App() {
+  // CP1
+  const [items, setItems] = useState<Equipment[]>(loadItems);
+
+  // CP3
+  const [message, setMessage] = useState("");
+
+  // CP4
+  const [open, setOpen] = useState(true);
+
+  const available = listAvailable(items);
+  useDocumentTitle(`ว่าง ${available.length} ชิ้น`);
+
+  // CP2 ยืม
+  function handleBorrow(id: number) {
+    try {
+      const next = borrowItem(items, id, USER_ID);
+      setItems(next);
+      saveItems(next);
+      setMessage("");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "เกิดข้อผิดพลาด");
+    }
+  }
+
+  // CP2 คืน
+  function handleReturn(id: number) {
+    try {
+      const next = returnItem(items, id);
+      setItems(next);
+      saveItems(next);
+      setMessage("");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "เกิดข้อผิดพลาด");
+    }
+  }
+
+  // CP2 ลบ
+  function handleRemove(id: number) {
+    const next = removeItem(items, id);
+    setItems(next);
+    saveItems(next);
+  }
+
+  // CP3 เพิ่ม
+  function handleAdd(name: string): boolean {
+    try {
+      const next = addItem(items, name);
+      setItems(next);
+      saveItems(next);
+      setMessage("");
+      return true;
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "เกิดข้อผิดพลาด");
+      return false;
+    }
+  }
+
   return (
     <main>
       <h1>ระบบยืม-คืนอุปกรณ์</h1>
+
+      <p>
+        มีอุปกรณ์ {items.length} รายการ · ว่าง {available.length}
+      </p>
+
+      {message && <p role="alert">{message}</p>}
+
+      <button onClick={() => setOpen(!open)}>
+        {open ? "ซ่อนฟอร์ม" : "เปิดฟอร์ม"}
+      </button>
+
+      {open && <AddForm onAdd={handleAdd} />}
+
+      <EquipmentList
+        items={items}
+        onBorrow={handleBorrow}
+        onReturn={handleReturn}
+        onRemove={handleRemove}
+      />
     </main>
   );
 }
+
